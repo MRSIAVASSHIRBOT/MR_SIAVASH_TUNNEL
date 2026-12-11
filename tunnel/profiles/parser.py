@@ -80,7 +80,7 @@ def _validate_endpoint(value: str) -> None:
             ipaddress.ip_address(host)
         except ValueError:
             label = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
-            hostname = rf"(?=.{1,253}\Z){label}(?:\.{label})*\.?"
+            hostname = r"(?=.{1,253}\Z)" + label + rf"(?:\.{label})*\.?"
             if not re.fullmatch(hostname, host):
                 raise ProfileError("Peer Endpoint has an invalid hostname.")
     if not port_text.isdigit() or not 1 <= int(port_text) <= 65535:
