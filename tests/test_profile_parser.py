@@ -45,3 +45,13 @@ def test_invalid_profiles_are_rejected(profile):
 def test_unknown_directives_are_rejected():
     with pytest.raises(ProfileError, match="Unsupported directive"):
         parse_profile(VALID_PROFILE.replace("DNS = 1.1.1.1", "UnknownOption = yes"))
+
+ 
+def test_private_key_is_not_exposed_in_summary_representation():
+    summary = parse_profile(VALID_PROFILE)
+    assert "AAAAAAAA" not in repr(summary)
+
+
+def test_oversized_profile_is_rejected():
+    with pytest.raises(ProfileError, match="64 KiB"):
+        parse_profile(VALID_PROFILE + (" " * (64 * 1024)))
