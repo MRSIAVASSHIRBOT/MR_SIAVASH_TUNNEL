@@ -52,7 +52,6 @@ def test_validate_endpoint_rejects_extra_fields():
     )
     assert response.status_code == 422
     assert "unexpected" not in response.text
-    assert "unexpected" not in response.text
 
 
 def test_validate_endpoint_enforces_input_limit():
