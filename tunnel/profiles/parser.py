@@ -47,6 +47,29 @@ def _validate_key(value: str, field: str) -> None:
         raise ProfileError(f"{field} must decode to exactly 32 bytes.")
 
 
+
+def _bounded_integer(value: str, field: str, minimum: int, maximum: int) -> int:
+    """Parse a bounded decimal integer without exposing huge-int edge cases."""
+    if not value.isascii() or not value.isdigit() or len(value) > len(str(maximum)):
+        raise ProfileError(f"{field} must be an integer from {minimum} to {maximum}.")
+    parsed = int(value)
+    if not minimum <= parsed <= maximum:
+        raise ProfileError(f"{field} must be an integer from {minimum} to {maximum}.")
+    return parsed
+
+
+def _parse_dns_list(value: str) -> list[str]:
+    """Validate DNS server addresses as IP addresses, not IP networks."""
+    parts = [part.strip() for part in value.split(",")]
+    if not parts or any(not part for part in parts):
+        raise ProfileError("DNS contains an empty value.")
+    try:
+        for part in parts:
+            ipaddress.ip_address(part)
+    except ValueError as exc:
+        raise ProfileError("DNS contains an invalid IP address.") from exc
+    return parts
+
 def _parse_ip_list(value: str, field: str) -> list[str]:
     parts = [part.strip() for part in value.split(",")]
     if not parts or any(not part for part in parts):
@@ -85,8 +108,7 @@ def _validate_endpoint(value: str) -> None:
             hostname = r"(?=.{1,253}\Z)" + label + rf"(?:\.{label})*\.?"
             if not re.fullmatch(hostname, host):
                 raise ProfileError("Peer Endpoint has an invalid hostname.")
-    if not port_text.isdigit() or not 1 <= int(port_text) <= 65535:
-        raise ProfileError("Peer Endpoint port must be an integer from 1 to 65535.")
+    _bounded_integer(port_text, "Peer Endpoint port", 1, 65535)
 
 
 def parse_profile(text: str) -> ProfileSummary:
@@ -141,20 +163,15 @@ def parse_profile(text: str) -> ProfileSummary:
     addresses = _parse_ip_list(interface["Address"], "Address")
 
     if "DNS" in interface:
-        _parse_ip_list(interface["DNS"], "DNS")
+        _parse_dns_list(interface["DNS"])
     if "MTU" in interface:
-        mtu = interface["MTU"]
-        if not mtu.isdigit() or not 576 <= int(mtu) <= 65535:
-            raise ProfileError("MTU must be an integer from 576 to 65535.")
+        _bounded_integer(interface["MTU"], "MTU", 576, 65535)
     if "ListenPort" in interface:
-        port = interface["ListenPort"]
-        if not port.isdigit() or not 1 <= int(port) <= 65535:
-            raise ProfileError("ListenPort must be an integer from 1 to 65535.")
+        _bounded_integer(interface["ListenPort"], "ListenPort", 1, 65535)
     if "SaveConfig" in interface and interface["SaveConfig"].lower() not in {"true", "false"}:
         raise ProfileError("SaveConfig must be true or false.")
     if "Table" in interface and interface["Table"].lower() not in {"auto", "off"}:
-        if not interface["Table"].isdigit():
-            raise ProfileError("Table must be auto, off, or a numeric table identifier.")
+        _bounded_integer(interface["Table"], "Table", 1, 4294967295)
 
     has_endpoint = False
     has_preshared_key = False
@@ -170,9 +187,7 @@ def parse_profile(text: str) -> ProfileSummary:
             _validate_endpoint(peer["Endpoint"])
             has_endpoint = True
         if "PersistentKeepalive" in peer:
-            value = peer["PersistentKeepalive"]
-            if not value.isdigit() or int(value) > 65535:
-                raise ProfileError("PersistentKeepalive must be an integer from 0 to 65535.")
+            _bounded_integer(peer["PersistentKeepalive"], "PersistentKeepalive", 0, 65535)
 
     return ProfileSummary(
         address_count=len(addresses),

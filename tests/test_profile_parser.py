@@ -85,3 +85,26 @@ def test_bracketed_ipv6_endpoint_is_accepted():
     )
     summary = parse_profile(profile)
     assert summary.has_endpoint is True
+
+@pytest.mark.parametrize(
+    "profile",
+    [
+        VALID_PROFILE.replace("DNS = 1.1.1.1", "DNS = 1.1.1.1/24"),
+        VALID_PROFILE.replace("Endpoint = vpn.example.test:51820", "Endpoint = vpn.example.test:" + ("9" * 5000)),
+        VALID_PROFILE.replace("PersistentKeepalive = 25", "PersistentKeepalive = " + ("9" * 5000)),
+        VALID_PROFILE.replace("Address = 10.0.0.2/32", "Address = 10.0.0.2/32\nMTU = " + ("9" * 5000)),
+    ],
+)
+def test_invalid_or_unbounded_numeric_and_dns_values_are_rejected(profile):
+    with pytest.raises(ProfileError):
+        parse_profile(profile)
+
+
+def test_numeric_table_identifier_is_bounded():
+    profile = VALID_PROFILE.replace(
+        "Address = 10.0.0.2/32",
+        "Address = 10.0.0.2/32\nTable = 4294967296",
+    )
+    with pytest.raises(ProfileError, match="Table"):
+        parse_profile(profile)
+
