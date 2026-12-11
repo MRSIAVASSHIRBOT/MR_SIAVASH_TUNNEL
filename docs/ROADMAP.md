@@ -1,6 +1,6 @@
 # Development Roadmap
 
-**Current phase:** Phase 0 — requirements and architecture.
+**Current phase:** Phase 1 — Windows local-client foundation.
 
 ## Phase 0 — Product and security foundation
 - [ ] Approve PRD and MVP boundaries.
@@ -14,9 +14,12 @@
 **Exit gate:** documented decisions, reviewed security boundaries, and a testable MVP specification.
 
 ## Phase 1 — Windows local-client proof of concept
-- [ ] Repository scaffold and development environment.
-- [ ] Profile parser and validator.
-- [ ] Redaction and safe diagnostics.
+- [x] Repository scaffold and development environment.
+- [x] Profile parser and validator.
+- [x] Redaction and safe diagnostics.
+- [x] Local metadata catalog that deliberately does not persist profile secrets.
+- [x] Local validation API with sanitized request errors.
+- [x] CI coverage on Python 3.11, 3.12, and 3.13.
 - [ ] Platform tunnel adapter using official WireGuard components.
 - [ ] Connection state machine based on observed OS state.
 - [ ] Unit and Windows integration tests.
