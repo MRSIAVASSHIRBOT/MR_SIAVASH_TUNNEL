@@ -66,6 +66,10 @@ def test_oversized_profile_is_rejected():
         "vpn.example.test:0",
         "vpn.example.test:65536",
         "2001:db8::1:51820",
+        "999.999.999.999:51820",
+        "bad..domain.example:51820",
+        "_service.example:51820",
+        ("a" * 64) + ".example:51820",
     ],
 )
 def test_invalid_endpoint_hosts_and_ports_are_rejected(endpoint):
