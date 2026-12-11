@@ -51,6 +51,8 @@ def test_validate_endpoint_rejects_extra_fields():
         json={"profile_text": VALID_PROFILE, "unexpected": "value"},
     )
     assert response.status_code == 422
+    assert "unexpected" not in response.text
+    assert "unexpected" not in response.text
 
 
 def test_validate_endpoint_enforces_input_limit():
@@ -59,3 +61,15 @@ def test_validate_endpoint_enforces_input_limit():
         json={"profile_text": "x" * (64 * 1024 + 1)},
     )
     assert response.status_code == 422
+
+
+
+def test_oversized_secret_is_not_echoed_in_validation_error():
+    secret = "SENSITIVE-" + ("x" * (64 * 1024))
+    response = client.post(
+        "/v1/profiles/validate",
+        json={"profile_text": secret},
+    )
+    assert response.status_code == 422
+    assert secret not in response.text
+    assert "SENSITIVE-" not in response.text
