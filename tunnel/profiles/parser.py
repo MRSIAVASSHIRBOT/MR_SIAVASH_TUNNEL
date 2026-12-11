@@ -79,6 +79,8 @@ def _validate_endpoint(value: str) -> None:
         try:
             ipaddress.ip_address(host)
         except ValueError:
+            if re.fullmatch(r"[0-9.]+", host):
+                raise ProfileError("Peer Endpoint has an invalid IP address.")
             label = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
             hostname = r"(?=.{1,253}\Z)" + label + rf"(?:\.{label})*\.?"
             if not re.fullmatch(hostname, host):
