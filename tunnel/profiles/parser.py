@@ -87,9 +87,9 @@ def parse_profile(text: str) -> ProfileSummary:
         key, value = (part.strip() for part in line.split("=", 1))
         allowed = _ALLOWED_INTERFACE if current_name == "Interface" else _ALLOWED_PEER
         if key not in allowed:
-            raise ProfileError(f"Unsupported directive '{key}' at line {line_number}.")
+            raise ProfileError(f"Unsupported directive at line {line_number}.")
         if key in current:
-            raise ProfileError(f"Duplicate directive '{key}' at line {line_number}.")
+            raise ProfileError(f"Duplicate directive at line {line_number}.")
         if not value:
             raise ProfileError(f"Empty value for '{key}' at line {line_number}.")
         current[key] = value
