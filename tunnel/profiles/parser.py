@@ -59,6 +59,34 @@ def _parse_ip_list(value: str, field: str) -> list[str]:
     return parts
 
 
+
+def _validate_endpoint(value: str) -> None:
+    """Validate a WireGuard endpoint host and port without resolving DNS."""
+    if value.startswith("["):
+        closing = value.find("]")
+        if closing < 0 or value[closing + 1 : closing + 2] != ":":
+            raise ProfileError("Peer Endpoint has an invalid host:port format.")
+        host = value[1:closing]
+        port_text = value[closing + 2 :]
+        try:
+            ipaddress.IPv6Address(host)
+        except ValueError as exc:
+            raise ProfileError("Peer Endpoint has an invalid IPv6 address.") from exc
+    else:
+        if value.count(":") != 1:
+            raise ProfileError("Peer Endpoint has an invalid host:port format.")
+        host, port_text = value.rsplit(":", 1)
+        try:
+            ipaddress.ip_address(host)
+        except ValueError:
+            label = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+            hostname = rf"(?=.{1,253}\Z){label}(?:\.{label})*\.?"
+            if not re.fullmatch(hostname, host):
+                raise ProfileError("Peer Endpoint has an invalid hostname.")
+    if not port_text.isdigit() or not 1 <= int(port_text) <= 65535:
+        raise ProfileError("Peer Endpoint port must be an integer from 1 to 65535.")
+
+
 def parse_profile(text: str) -> ProfileSummary:
     """Validate a deliberately small profile subset without retaining secret values."""
     if not isinstance(text, str) or not text.strip():
@@ -137,12 +165,7 @@ def parse_profile(text: str) -> ProfileSummary:
             _validate_key(peer["PresharedKey"], "PresharedKey")
             has_preshared_key = True
         if "Endpoint" in peer:
-            endpoint = peer["Endpoint"]
-            if not re.fullmatch(r"[A-Za-z0-9.:[\]-]+:\d{1,5}", endpoint):
-                raise ProfileError("Peer Endpoint has an invalid host:port format.")
-            port = int(endpoint.rsplit(":", 1)[1])
-            if not 1 <= port <= 65535:
-                raise ProfileError("Peer Endpoint port is out of range.")
+            _validate_endpoint(peer["Endpoint"])
             has_endpoint = True
         if "PersistentKeepalive" in peer:
             value = peer["PersistentKeepalive"]
