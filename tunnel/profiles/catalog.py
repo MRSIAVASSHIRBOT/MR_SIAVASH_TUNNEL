@@ -124,7 +124,7 @@ class ProfileCatalog:
 
     def list_profiles(self) -> list[ProfileRecord]:
         """Return profile metadata ordered by most recently added."""
-        with self._connect() as connection:
+        with self._connection() as connection:
             rows = connection.execute(
                 "SELECT * FROM profile_catalog ORDER BY created_at DESC, name COLLATE NOCASE"
             ).fetchall()
@@ -132,7 +132,7 @@ class ProfileCatalog:
 
     def get_profile(self, profile_id: str) -> ProfileRecord | None:
         """Return one metadata record, or None when it does not exist."""
-        with self._connect() as connection:
+        with self._connection() as connection:
             row = connection.execute(
                 "SELECT * FROM profile_catalog WHERE profile_id = ?", (profile_id,)
             ).fetchone()
@@ -140,7 +140,7 @@ class ProfileCatalog:
 
     def remove_profile(self, profile_id: str) -> bool:
         """Remove one metadata record. No network or OS configuration is changed."""
-        with self._connect() as connection:
+        with self._connection() as connection:
             cursor = connection.execute(
                 "DELETE FROM profile_catalog WHERE profile_id = ?", (profile_id,)
             )
