@@ -72,3 +72,26 @@ def test_catalog_validates_display_name(tmp_path):
 
     with pytest.raises(CatalogError):
         catalog.add_profile("x" * 81, VALID_PROFILE)
+
+
+
+def test_catalog_closes_connections_after_each_operation(tmp_path, monkeypatch):
+    catalog = ProfileCatalog(tmp_path / "profiles.sqlite3")
+    opened = []
+    original_connect = catalog._connect
+
+    def tracked_connect():
+        connection = original_connect()
+        opened.append(connection)
+        return connection
+
+    monkeypatch.setattr(catalog, "_connect", tracked_connect)
+    created = catalog.add_profile("Home", VALID_PROFILE)
+    catalog.list_profiles()
+    catalog.get_profile(created.profile_id)
+    catalog.remove_profile(created.profile_id)
+
+    assert len(opened) == 4
+    for connection in opened:
+        with pytest.raises(sqlite3.ProgrammingError, match="closed"):
+            connection.execute("SELECT 1")
