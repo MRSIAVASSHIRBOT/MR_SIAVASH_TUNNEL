@@ -55,3 +55,29 @@ def test_private_key_is_not_exposed_in_summary_representation():
 def test_oversized_profile_is_rejected():
     with pytest.raises(ProfileError, match="64 KiB"):
         parse_profile(VALID_PROFILE + (" " * (64 * 1024)))
+
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "[not-ipv6]:51820",
+        "invalid host:51820",
+        "vpn.example.test:0",
+        "vpn.example.test:65536",
+        "2001:db8::1:51820",
+    ],
+)
+def test_invalid_endpoint_hosts_and_ports_are_rejected(endpoint):
+    profile = VALID_PROFILE.replace("vpn.example.test:51820", endpoint)
+    with pytest.raises(ProfileError):
+        parse_profile(profile)
+
+
+def test_bracketed_ipv6_endpoint_is_accepted():
+    profile = VALID_PROFILE.replace(
+        "vpn.example.test:51820",
+        "[2001:db8::1]:51820",
+    )
+    summary = parse_profile(profile)
+    assert summary.has_endpoint is True
