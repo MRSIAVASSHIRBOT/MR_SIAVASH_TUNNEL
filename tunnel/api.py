@@ -6,7 +6,9 @@ to loopback only; do not expose this development API to an untrusted network.
 """
 from __future__ import annotations
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from tunnel.profiles import ProfileError, parse_profile
@@ -17,6 +19,19 @@ app = FastAPI(
     docs_url=None,
     redoc_url=None,
 )
+
+
+@app.exception_handler(RequestValidationError)
+async def sanitized_validation_error(
+    request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    """Return validation details without echoing potentially sensitive request input."""
+    safe_errors = [
+        {"loc": error.get("loc", ()), "msg": error.get("msg", "Invalid request."),
+         "type": error.get("type", "value_error")}
+        for error in exc.errors()
+    ]
+    return JSONResponse(status_code=422, content={"detail": safe_errors})
 
 
 class ProfileValidationRequest(BaseModel):
