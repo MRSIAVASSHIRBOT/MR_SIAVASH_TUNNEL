@@ -5,6 +5,8 @@ summaries, or error messages. This module does not apply profiles or change rout
 """
 from __future__ import annotations
 
+import base64
+import binascii
 import ipaddress
 import re
 from dataclasses import dataclass
@@ -37,6 +39,12 @@ class ProfileSummary:
 def _validate_key(value: str, field: str) -> None:
     if not _KEY_RE.fullmatch(value):
         raise ProfileError(f"{field} must be a 32-byte Base64-encoded key.")
+    try:
+        decoded = base64.b64decode(value, validate=True)
+    except binascii.Error as exc:
+        raise ProfileError(f"{field} is not valid Base64.") from exc
+    if len(decoded) != 32:
+        raise ProfileError(f"{field} must decode to exactly 32 bytes.")
 
 
 def _parse_ip_list(value: str, field: str) -> list[str]:
@@ -104,10 +112,19 @@ def parse_profile(text: str) -> ProfileSummary:
 
     if "DNS" in interface:
         _parse_ip_list(interface["DNS"], "DNS")
-    if "MTU" in interface and not interface["MTU"].isdigit():
-        raise ProfileError("MTU must be a positive integer.")
-    if "ListenPort" in interface and not interface["ListenPort"].isdigit():
-        raise ProfileError("ListenPort must be an integer.")
+    if "MTU" in interface:
+        mtu = interface["MTU"]
+        if not mtu.isdigit() or not 576 <= int(mtu) <= 65535:
+            raise ProfileError("MTU must be an integer from 576 to 65535.")
+    if "ListenPort" in interface:
+        port = interface["ListenPort"]
+        if not port.isdigit() or not 1 <= int(port) <= 65535:
+            raise ProfileError("ListenPort must be an integer from 1 to 65535.")
+    if "SaveConfig" in interface and interface["SaveConfig"].lower() not in {"true", "false"}:
+        raise ProfileError("SaveConfig must be true or false.")
+    if "Table" in interface and interface["Table"].lower() not in {"auto", "off"}:
+        if not interface["Table"].isdigit():
+            raise ProfileError("Table must be auto, off, or a numeric table identifier.")
 
     has_endpoint = False
     has_preshared_key = False
