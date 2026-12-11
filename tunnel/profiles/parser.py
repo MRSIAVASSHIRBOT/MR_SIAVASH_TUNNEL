@@ -108,8 +108,7 @@ def _validate_endpoint(value: str) -> None:
             hostname = r"(?=.{1,253}\Z)" + label + rf"(?:\.{label})*\.?"
             if not re.fullmatch(hostname, host):
                 raise ProfileError("Peer Endpoint has an invalid hostname.")
-    if not port_text.isdigit() or not 1 <= int(port_text) <= 65535:
-        raise ProfileError("Peer Endpoint port must be an integer from 1 to 65535.")
+    _bounded_integer(port_text, "Peer Endpoint port", 1, 65535)
 
 
 def parse_profile(text: str) -> ProfileSummary:
