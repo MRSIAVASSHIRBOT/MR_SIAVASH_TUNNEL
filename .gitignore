@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Local application state and secrets
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.key
+*.pem
+*.p12
+*.pfx
+secrets/
+private/
+profiles/
+*.conf
+
+# Build artifacts
+build/
+dist/
+out/
+coverage/
+htmlcov/
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
