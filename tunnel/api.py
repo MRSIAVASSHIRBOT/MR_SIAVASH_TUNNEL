@@ -27,8 +27,7 @@ async def sanitized_validation_error(
 ) -> JSONResponse:
     """Return validation details without echoing potentially sensitive request input."""
     safe_errors = [
-        {"loc": error.get("loc", ()), "msg": error.get("msg", "Invalid request."),
-         "type": error.get("type", "value_error")}
+        {"loc": ["body"], "msg": "Invalid request.", "type": "value_error"}
         for error in exc.errors()
     ]
     return JSONResponse(status_code=422, content={"detail": safe_errors})
