@@ -2,7 +2,7 @@
 
 An open-source, privacy-focused network connectivity product built around established standards and auditable components.
 
-> **Project status:** Phase 0 — requirements and architecture. No VPN service, client, server deployment, or production-ready security claims exist yet.
+> **Project status:** Phase 1 — Windows local-client foundation in progress. The repository currently contains a non-activating profile parser, a metadata-only SQLite catalog, a loopback-oriented validation API, and automated tests. No Windows GUI, OS secret storage, tunnel activation, server deployment, or production-ready security claims exist yet.
 
 ## Project goals
 
